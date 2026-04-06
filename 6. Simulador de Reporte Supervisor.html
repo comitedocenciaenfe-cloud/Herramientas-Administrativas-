@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador de Reporte Asistencial</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: #e6e9ef;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 20px;
+        }
+        .simulador-container {
+            max-width: 1400px;
+            width: 100%;
+            background: #f8faff;
+            border-radius: 28px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+            overflow: hidden;
+            padding: 25px;
+        }
+        h1 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            color: #1a2b4c;
+            font-weight: 600;
+            font-size: 2em;
+            border-left: 6px solid #2b6f9b;
+            padding-left: 20px;
+        }
+        .subtitulo {
+            color: #2c3e50;
+            margin-bottom: 25px;
+            font-style: italic;
+            padding-left: 25px;
+        }
+        .columnas {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+        }
+        .col-izquierda {
+            flex: 1.2;
+            min-width: 380px;
+        }
+        .col-derecha {
+            flex: 1;
+            min-width: 350px;
+        }
+        /* tarjeta de datos generales */
+        .datos-generales {
+            background: white;
+            border-radius: 22px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+            border: 1px solid #dbe1ec;
+            margin-bottom: 20px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px 18px;
+        }
+        .campo {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 8px;
+        }
+        .campo label {
+            font-weight: 600;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #2b4b74;
+            margin-bottom: 3px;
+        }
+        .campo input, .campo select {
+            background: #f2f5fc;
+            border: 1px solid #bcc9e0;
+            border-radius: 14px;
+            padding: 10px 14px;
+            font-size: 0.95em;
+            transition: 0.2s;
+        }
+        .campo input:focus, .campo select:focus {
+            border-color: #2b6f9b;
+            outline: none;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(43,111,155,0.2);
+        }
+        .fila-turno {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .badge-turno {
+            background: #1e3f5f;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 40px;
+            font-size: 0.8em;
+            font-weight: 600;
+            display: inline-block;
+        }
+        /* pestañas de aprendizaje */
+        .pestanas {
+            display: flex;
+            gap: 8px;
+            margin: 25px 0 12px;
+            flex-wrap: wrap;
+        }
+        .pestana {
+            background: #e0e5f0;
+            color: #1e2f47;
+            font-weight: 600;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-size: 0.9em;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        .pestana.activa {
+            background: #2b6f9b;
+            color: white;
+            box-shadow: 0 4px 8px rgba(0,80,130,0.3);
+            border-color: #1b4f73;
+        }
+        .contenido-pestana {
+            background: white;
+            border-radius: 28px;
+            padding: 25px;
+            box-shadow: 0 6px 14px rgba(0,0,0,0.03);
+            border: 1px solid #dbe1ec;
+            margin-bottom: 20px;
+        }
+        .pregunta-clave {
+            background: #f1f7fd;
+            border-left: 5px solid #2b6f9b;
+            padding: 15px 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+        }
+        .pregunta-clave p {
+            margin: 5px 0 10px;
+            font-weight: 500;
+            color: #11324b;
+        }
+        .pregunta-clave small {
+            color: #4e6b8a;
+            font-style: italic;
+        }
+        textarea {
+            width: 100%;
+            border: 1px solid #c1d0e3;
+            border-radius: 18px;
+            padding: 14px 18px;
+            font-size: 0.95em;
+            background: #f9fcff;
+            resize: vertical;
+            font-family: inherit;
+        }
+        textarea:focus {
+            border-color: #2b6f9b;
+            background: white;
+            outline: none;
+        }
+        /* reporte generado */
+        .reporte-papel {
+            background: #fffef7;
+            border: 1px solid #cdd2d9;
+            border-radius: 28px;
+            padding: 25px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+            font-family: 'Courier New', Courier, monospace;
+            color: #1d2b3f;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+        .reporte-papel h3 {
+            font-family: 'Segoe UI', sans-serif;
+            border-bottom: 2px dashed #809ab3;
+            padding-bottom: 12px;
+            margin-top: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .correlativo {
+            background: #1e2f47;
+            color: white;
+            padding: 6px 16px;
+            border-radius: 40px;
+            font-size: 0.8em;
+            font-family: monospace;
+        }
+        .reporte-linea {
+            border-bottom: 1px solid #d2d9e4;
+            padding: 12px 0;
+        }
+        .reporte-linea strong {
+            font-family: 'Segoe UI', sans-serif;
+            color: #1f486b;
+            display: inline-block;
+            min-width: 110px;
+        }
+        .bloque-texto {
+            background: #f2f0e6;
+            padding: 12px 18px;
+            border-radius: 14px;
+            margin: 12px 0;
+            white-space: pre-wrap;
+            font-size: 0.95em;
+            border: 1px solid #e0daca;
+        }
+        .btn-accion {
+            background: white;
+            border: 2px solid #2b6f9b;
+            color: #2b6f9b;
+            font-weight: 700;
+            padding: 10px 22px;
+            border-radius: 40px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: 0.1s;
+            margin-right: 10px;
+            margin-top: 10px;
+        }
+        .btn-accion.primario {
+            background: #2b6f9b;
+            color: white;
+            border: 2px solid #2b6f9b;
+        }
+        .btn-accion:hover {
+            background: #1d4f73;
+            border-color: #1d4f73;
+            color: white;
+        }
+        .nota-ejemplo {
+            font-size: 0.85em;
+            color: #4f658d;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+<body>
+<div class="simulador-container">
+    <h1>📋 Simulador de Reporte Situaciones Especiales</h1>
+    <div class="subtitulo">✍️ Completá cada pestaña siguiendo las preguntas guía. El reporte se genera automáticamente.</div>
+
+    <div class="columnas">
+        <!-- COLUMNA IZQUIERDA: FORMULARIO -->
+        <div class="col-izquierda">
+            <!-- Datos Generales siempre visibles -->
+            <div class="datos-generales">
+                <h3 style="margin-top:0;">🆔 Datos Generales del Paciente</h3>
+                <div class="grid-2">
+                    <div class="campo">
+                        <label>Nombre completo</label>
+                        <input type="text" id="nombrePaciente" placeholder="Ej. Juan Pérez" value="María González">
+                    </div>
+                    <div class="campo">
+                        <label>N° Historia Clínica</label>
+                        <input type="text" id="historiaClinica" placeholder="HC-12345" value="HC-87654">
+                    </div>
+                    <div class="campo">
+                        <label>Servicio / Ubicación</label>
+                        <input type="text" id="servicio" placeholder="Ej. Hospitalización B" value="Emergencia - Cubículo 3">
+                    </div>
+                    <div class="campo">
+                        <label>Diagnóstico del paciente</label>
+                        <input type="text" id="diagnostico" placeholder="Ej. Neumonía" value="Neumonía + insuf. renal">
+                    </div>
+                    <div class="campo">
+                        <label>Médico tratante</label>
+                        <input type="text" id="medicoTratante" placeholder="Dr. Apellido" value="Dr. Valverde">
+                    </div>
+                    <div class="campo">
+                        <label>Turno *</label>
+                        <div class="fila-turno">
+                            <select id="turnoManual">
+                                <option value="mañana">Mañana (07-13)</option>
+                                <option value="tarde">Tarde (13-19)</option>
+                                <option value="noche">Noche (19-07)</option>
+                            </select>
+                            <span class="badge-turno" id="turnoBadge">⏲️ auto</span>
+                        </div>
+                        <small style="color:#3f628a;">Podés cambiar el turno manualmente</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pestañas de aprendizaje (3 pasos) -->
+            <div class="pestanas">
+                <div class="pestana activa" data-pestana="1">1️⃣ Lo sucedido (evento + mi intervención)</div>
+                <div class="pestana" data-pestana="2">2️⃣ Respuesta (reacción a mi intervención)</div>
+                <div class="pestana" data-pestana="3">3️⃣ Acciones (adicionales / solicitudes)</div>
+            </div>
+
+            <!-- Contenido Pestaña 1: LO SUCEDIDO -->
+            <div id="pestana1" class="contenido-pestana">
+                <div class="pregunta-clave">
+                    <p>🔹 <strong>¿QUÉ PASÓ?</strong> (Describí el evento: acto violento, demora, incidente, etc.)</p>
+                    <small>Ej: "Agresión verbal de familiar hacia enfermera" o "Médico no acudió a pesar de 3 llamados"</small>
+                </div>
+                <textarea id="quePaso" rows="3" placeholder="Escribí aquí el evento principal...">Familiar del paciente intentó levantarlo de la cama sin autorización, se le explica de la condicion del pacienrte sin embargo hace caso omiso y se altera, por lo que se llama a personal de seguridad quien acude al llamado. Esto generó un griterío y como consecuencia el paciente cayó al suelo.</textarea>
+
+                <div class="pregunta-clave" style="margin-top:20px;">
+                    <p>🔹 <strong>¿QUÉ HICE YO?</strong> (Intervención inmediata para resolver/manejar)</p>
+                    <small>Ej: "Dialogué con las partes", "Volví a llamar a médico", "Contuve al paciente"</small>
+                </div>
+                <textarea id="queHice" rows="3" placeholder="Describí tu accion inmediata...">Pedí al personal de seguridad que se retire para calmar familiar del paciente. Luego evalué al paciente se observa (sin lesiones aparentes) y avisé a supervisor de turno para enterado del caso.</textarea>
+                <div class="nota-ejemplo">💡 Pregunta guía: ¿Cuál fue tu intervención directa frente a lo que pasó?</div>
+            </div>
+
+            <!-- Contenido Pestaña 2: RESPUESTA (inicialmente oculta) -->
+            <div id="pestana2" class="contenido-pestana" style="display:none;">
+                <div class="pregunta-clave">
+                    <p>🔸 <strong>RESPUESTA A MI INTERVENCIÓN</strong> (¿cómo reaccionaron los involucrados? ¿El médico acudió? ¿Cesó el conflicto?)</p>
+                    <small>Ej: "El médico no respondió los llamados", "Las dos personas siguieron discutiendo"</small>
+                </div>
+                <textarea id="respuestaIntervencion" rows="4" placeholder="Ej: El personal de seguridad se retiró, pero el familiar continuó alterado gritando en la puerta...">El paciente se coloco de nuevo en su unidad, pero el familiar (hijo) continuó reclamando airadamente en el pasillo. Personal de seguridad permaneció alerta.</textarea>
+            </div>
+
+            <!-- Contenido Pestaña 3: ACCIONES ADICIONALES -->
+            <div id="pestana3" class="contenido-pestana" style="display:none;">
+                <div class="pregunta-clave">
+                    <p>🔹 <strong>ACCIONES EXTRA / DERIVACIÓN</strong> (¿Se llamó a otra persona? ¿Se reportó a jefatura? ¿Se dejó constancia?)</p>
+                    <small>Ej: "Se comunicó a médico de guardia", "Se solicitó intervención de trabajo social"</small>
+                </div>
+                <textarea id="accionesAdicionales" rows="3" placeholder="Otras acciones tomadas...">Supervisor de turno da aviso a PNC (policia de emergencia) sobre el incidente y se solicitó su presencia para hablar con el familiar, se reportó a medico tratante y medico jefe de grupo lo sucedido.</textarea>
+
+                <div class="pregunta-clave" style="margin-top:20px;">
+                    <p>⚠️ <strong>SOLICITUD DE MEJORA / INTERVENCIÓN</strong> (¿Qué proceso debería revisarse para prevenir?)</p>
+                    <small>Ej: "Solicito revisar tiempos de respuesta médica en este servicio"</small>
+                </div>
+                <textarea id="solicitudMejora" rows="3" placeholder="Pedido concreto para evitar repetición...">Sugiero reforzar la capacitación al personal de seguridad sobre manejo personas con alteraciones conductuales.</textarea>
+            </div>
+
+            <!-- Botones de acción -->
+            <div style="display: flex; justify-content: space-between; margin-top: 15px;">
+                <button class="btn-accion" id="btnLimpiarCampos">🧹 Nuevo reporte (reset)</button>
+                <button class="btn-accion primario" id="btnCopiarReporte">📋 Copiar reporte</button>
+            </div>
+            <p style="font-size:0.8rem; color:#4f5d73; margin-top: 10px;">*Elaborado por David Tzul 05/03/2026*; "Los cambios se reflejan al instante en el reporte de la derecha".</p>
+        </div>
+           
+        <!-- COLUMNA DERECHA: REPORTE GENERADO AUTOMÁTICAMENTE -->
+        <div class="col-derecha">
+            <div class="reporte-papel" id="reporteGenerado">
+                <!-- Se rellena con JS -->
+                <h3>📄 REPORTE ENFERMERIA 1.0.<span class="correlativo" id="numeroReporteSpan">#001</span></h3>
+                <div id="contenidoReporte">
+                    <!-- EJEMPLO INICIAL -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ----- Elementos del DOM -----
+        // Datos generales
+        const nombreInput = document.getElementById('nombrePaciente');
+        const hcInput = document.getElementById('historiaClinica');
+        const servicioInput = document.getElementById('servicio');
+        const diagnosticoInput = document.getElementById('diagnostico');
+        const medicoInput = document.getElementById('medicoTratante');
+        const turnoSelect = document.getElementById('turnoManual');
+        const turnoBadge = document.getElementById('turnoBadge');
+
+        // Pestanas
+        const pestanas = document.querySelectorAll('.pestana');
+        const p1 = document.getElementById('pestana1');
+        const p2 = document.getElementById('pestana2');
+        const p3 = document.getElementById('pestana3');
+
+        // Textos de cada pestaña
+        const quePaso = document.getElementById('quePaso');
+        const queHice = document.getElementById('queHice');
+        const respuesta = document.getElementById('respuestaIntervencion');
+        const accionesAd = document.getElementById('accionesAdicionales');
+        const mejora = document.getElementById('solicitudMejora');
+
+        // Elementos reporte
+        const numReporteSpan = document.getElementById('numeroReporteSpan');
+        const contenidoReporte = document.getElementById('contenidoReporte');
+
+        // Botones
+        const btnLimpiar = document.getElementById('btnLimpiarCampos');
+        const btnCopiar = document.getElementById('btnCopiarReporte');
+
+        // ----- Variables de control -----
+        let correlativo = 1;  // arranca en 1
+
+        // ----- Funciones -----
+
+        // Determinar turno según hora actual (formato 24h)
+        function calcularTurnoPorHora() {
+            const hora = new Date().getHours();
+            if (hora >= 7 && hora < 13) return 'mañana';
+            if (hora >= 13 && hora < 21) return 'tarde';
+            return 'noche';
+        }
+
+        // Actualizar badge de turno y sincronizar select
+        function actualizarBadgeTurno() {
+            const turnoValor = turnoSelect.value; // mañana/tarde/noche
+            let texto = '';
+            if (turnoValor === 'mañana') texto = '🌅 Mañana (07-13)';
+            else if (turnoValor === 'tarde') texto = '☀️ Tarde (13-21)';
+            else texto = '🌙 Noche (21-07)';
+            turnoBadge.textContent = texto;
+        }
+
+        // Establecer turno por defecto según hora y actualizar select
+        function setTurnoPorDefecto() {
+            const turnoDefault = calcularTurnoPorHora();
+            turnoSelect.value = turnoDefault;
+            actualizarBadgeTurno();
+        }
+
+        // Generar el reporte en formato legible
+        function renderizarReporte() {
+            // Obtener valores
+            const nombre = nombreInput.value.trim() || '(sin especificar)';
+            const hc = hcInput.value.trim() || '(sin especificar)';
+            const servicio = servicioInput.value.trim() || '(sin especificar)';
+            const diag = diagnosticoInput.value.trim() || '(no indicado)';
+            const medico = medicoInput.value.trim() || '(no indicado)';
+
+            const turnoTexto = turnoSelect.value === 'mañana' ? 'MAÑANA' : (turnoSelect.value === 'tarde' ? 'TARDE' : 'NOCHE');
+
+            // textos de áreas
+            const evento = quePaso.value.trim() || '(no descrito)';
+            const hice = queHice.value.trim() || '(no descrito)';
+            const resp = respuesta.value.trim() || '(sin registro)';
+            const acc = accionesAd.value.trim() || '(ninguna adicional)';
+            const mej = mejora.value.trim() || '(no se solicitó mejora específica)';
+
+            // Fecha y hora actual formateada
+            const ahora = new Date();
+            const fecha = ahora.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+            const hora = ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+            // Construir HTML del reporte
+            let html = `
+                <div class="reporte-linea"><strong>Paciente:</strong> ${nombre} (HC: ${hc})</div>
+                <div class="reporte-linea"><strong>Servicio:</strong> ${servicio}</div>
+                <div class="reporte-linea"><strong>Diagnóstico:</strong> ${diag}</div>
+                <div class="reporte-linea"><strong>Médico tratante:</strong> ${medico}</div>
+                <div class="reporte-linea"><strong>Turno / Fecha:</strong> ${turnoTexto} — ${fecha} ${hora}</div>
+
+                <div style="margin-top:18px;"><strong>🔹 Primero (lo sucedido):</strong></div>
+                <div class="bloque-texto"><strong>Evento:</strong> ${evento}<br><br><strong>Mi intervención:</strong> ${hice}</div>
+
+                <div><strong>🔸 Segundo (respuesta):</strong></div>
+                <div class="bloque-texto">${resp}</div>
+
+                <div><strong>🔹 Tercero (acciones adicionales):</strong></div>
+                <div class="bloque-texto"><strong>Otras acciones:</strong> ${acc}<br><br><strong>☑ Solicitud de mejora:</strong> ${mej}</div>
+
+                <div style="font-size:0.8rem; margin-top:15px; border-top:1px solid #ccc; padding-top:8px; color:#4a4f5e;">
+                    Reporte N° ${correlativo.toString().padStart(3,'0')} · generado automáticamente
+                </div>
+            `;
+            contenidoReporte.innerHTML = html;
+            numReporteSpan.textContent = `#${correlativo.toString().padStart(3,'0')}`;
+        }
+
+        // Cambiar de pestaña
+        function activarPestana(index) {
+            // ocultar todas
+            p1.style.display = 'none';
+            p2.style.display = 'none';
+            p3.style.display = 'none';
+            // quitar clase activa a todas
+            pestanas.forEach(p => p.classList.remove('activa'));
+            // mostrar seleccionada
+            if (index === 1) {
+                p1.style.display = 'block';
+                pestanas[0].classList.add('activa');
+            } else if (index === 2) {
+                p2.style.display = 'block';
+                pestanas[1].classList.add('activa');
+            } else if (index === 3) {
+                p3.style.display = 'block';
+                pestanas[2].classList.add('activa');
+            }
+        }
+
+        // Reiniciar a valores de ejemplo / nuevo reporte (correlativo++)
+        function nuevoReporte() {
+            correlativo++;
+            // opcional: restablecer textos a unos de ejemplo distintos
+            nombreInput.value = 'Carlos Méndez';
+            hcInput.value = 'HC-4321';
+            servicioInput.value = 'Cirugía Hombres';
+            diagnosticoInput.value = 'Colecistitis';
+            medicoInput.value = 'Dra. Paredes';
+
+            // Turno basado en hora actual
+            setTurnoPorDefecto();
+
+            // Textos sugeridos para nuevo ejemplo
+            quePaso.value = 'Paciente refiere dolor 8/10, se solicita medicación analgésica. Farmacia no envía dosis.';
+            queHice.value = 'Llamé a farmacia en dos oportunidades (10:15 y 10:30).';
+            respuesta.value = 'Farmacia indica que no cuentan con el fármaco prescripto.';
+            accionesAd.value = 'Avisé a médico tratante vía telefónica para notificar y valore modificar la prescripción.';
+            mejora.value = 'Solicito revisar stock de analgésicos en farmacia interna e informar a médicos de los medicamentos existentes para mejorar comunicación.';
+
+            renderizarReporte();
+        }
+
+        // reset suave (sin aumentar correlativo, pero sobreescribe campos)
+        function resetCampos() {
+            nombreInput.value = '';
+            hcInput.value = '';
+            servicioInput.value = '';
+            diagnosticoInput.value = '';
+            medicoInput.value = '';
+            setTurnoPorDefecto();
+            quePaso.value = '';
+            queHice.value = '';
+            respuesta.value = '';
+            accionesAd.value = '';
+            mejora.value = '';
+            renderizarReporte();
+        }
+
+        // Copiar reporte al portapapeles (formato plano)
+        function copiarReporte() {
+            const nombre = nombreInput.value.trim() || '(sin especificar)';
+            const hc = hcInput.value.trim() || '(sin especificar)';
+            const servicio = servicioInput.value.trim() || '(sin especificar)';
+            const diag = diagnosticoInput.value.trim() || '(no indicado)';
+            const medico = medicoInput.value.trim() || '(no indicado)';
+            const turnoTexto = turnoSelect.value === 'mañana' ? 'MAÑANA' : (turnoSelect.value === 'tarde' ? 'TARDE' : 'NOCHE');
+            const evento = quePaso.value.trim() || '(no descrito)';
+            const hice = queHice.value.trim() || '(no descrito)';
+            const resp = respuesta.value.trim() || '(sin registro)';
+            const acc = accionesAd.value.trim() || '(ninguna adicional)';
+            const mej = mejora.value.trim() || '(no se solicitó mejora específica)';
+            const ahora = new Date();
+            const fecha = ahora.toLocaleDateString('es-ES');
+            const hora = ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+            const textoPlano = `REPORTE ASISTENCIAL N° ${correlativo.toString().padStart(3,'0')}
+Paciente: ${nombre} (HC: ${hc})
+Servicio: ${servicio}
+Diagnóstico: ${diag}
+Médico tratante: ${medico}
+Turno: ${turnoTexto}  |  ${fecha} ${hora}
+
+PRIMERO (lo sucedido):
+Evento: ${evento}
+Mi intervención: ${hice}
+
+SEGUNDO (respuesta):
+${resp}
+
+TERCERO (acciones adicionales):
+Otras acciones: ${acc}
+Solicitud de mejora: ${mej}
+
+--- Fin del reporte ---`;
+
+            navigator.clipboard.writeText(textoPlano).then(() => {
+                alert('✅ Reporte copiado al portapapeles (formato texto)');
+            }).catch(() => {
+                alert('❌ No se pudo copiar, seleccioná manualmente.');
+            });
+        }
+
+        // ----- Eventos -----
+        // Cambio en pestañas
+        pestanas.forEach((pestana, idx) => {
+            pestana.addEventListener('click', () => activarPestana(idx + 1));
+        });
+
+        // Escuchar cambios en inputs y textareas para actualizar reporte
+        const inputsParaCambio = [
+            nombreInput, hcInput, servicioInput, diagnosticoInput, medicoInput, turnoSelect,
+            quePaso, queHice, respuesta, accionesAd, mejora
+        ];
+        inputsParaCambio.forEach(el => el.addEventListener('input', renderizarReporte));
+        turnoSelect.addEventListener('change', function() {
+            actualizarBadgeTurno();
+            renderizarReporte();
+        });
+
+        // Botones
+        btnLimpiar.addEventListener('click', () => {
+            if (confirm('¿Iniciar un nuevo reporte (el correlativo aumentará)?')) {
+                nuevoReporte();
+            }
+        });
+        btnCopiar.addEventListener('click', copiarReporte);
+
+        // Inicializar turno, badge y reporte
+        setTurnoPorDefecto();
+        renderizarReporte();
+
+        // Por si se quiere resetear campos sin aumentar correlativo (botón extra? lo dejamos opcional)
+        // Agregamos doble click en el badge para forzar recalculo horario
+        turnoBadge.addEventListener('dblclick', function() {
+            setTurnoPorDefecto();
+            renderizarReporte();
+        });
+    })();
+</script>
+</body>
+</html>

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NursingNote Pro - Generador de Notas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Librería para descarga automática de PDF -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+
+        .note-page {
+            background-color: white;
+            min-height: 842px; /* A4 height approx */
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
+            width: 100%;
+            max-width: 800px;
+            margin: auto;
+        }
+
+        .ink-blue { color: #0000FF; }
+        .ink-green { color: #008000; }
+        .ink-red { color: #FF0000; }
+
+        .form-section {
+            display: none;
+        }
+        .form-section.active {
+            display: block;
+        }
+
+        .step-indicator.active {
+            background-color: #0d9488;
+            color: white;
+        }
+
+        /* Estilos para el PDF generado */
+        #area-impresion {
+            background: white;
+        }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; padding: 0; }
+            .note-page { box-shadow: none; border: none; width: 100%; margin: 0; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- COLUMNA IZQUIERDA: FORMULARIO (INPUT) -->
+        <div class="lg:col-span-5 no-print">
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="bg-teal-700 p-4 text-white">
+                    <h1 class="text-xl font-bold"><i class="fa-solid fa-notes-medical mr-2"></i>Asistente de Notas</h1>
+                    <p class="text-xs opacity-80">Complete los campos para generar la nota legal.</p>
+                </div>
+
+                <!-- Stepper -->
+                <div class="flex justify-between bg-teal-50 p-2 border-b">
+                    <button onclick="showStep(1)" id="step-1" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border border-teal-200 active">1</button>
+                    <button onclick="showStep(2)" id="step-2" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border border-teal-200">2</button>
+                    <button onclick="showStep(3)" id="step-3" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border border-teal-200">3</button>
+                    <button onclick="showStep(4)" id="step-4" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border border-teal-200">4</button>
+                    <button onclick="showStep(5)" id="step-5" class="step-indicator w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold border border-teal-200">5</button>
+                </div>
+
+                <div class="p-6 space-y-4 max-h-[70vh] overflow-y-auto" id="mainForm">
+                    
+                    <!-- IDENTIFICACIÓN -->
+                    <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 space-y-3">
+                        <h4 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Identificación</h4>
+                        <div class="grid grid-cols-1 gap-2">
+                            <input type="text" id="nombre_paciente" onkeyup="compileNote()" placeholder="Nombre completo del paciente" class="w-full border rounded p-2 text-sm">
+                            <input type="text" id="historia_clinica" onkeyup="compileNote()" placeholder="No. de Historia Clínica" class="w-full border rounded p-2 text-sm">
+                            <input type="text" id="servicio" onkeyup="compileNote()" placeholder="Nombre del Servicio / Departamento" class="w-full border rounded p-2 text-sm">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase">Fecha/Hora Inicio</label>
+                                <input type="datetime-local" id="fecha_inicio" onchange="updateColors(); compileNote();" class="w-full border rounded p-2 text-sm focus:ring-2 focus:ring-teal-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase">Género Paciente</label>
+                                <select id="genero" onchange="compileNote()" class="w-full border rounded p-2 text-sm">
+                                    <option value="femenino">Femenino</option>
+                                    <option value="masculino">Masculino</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PASO 1: RECIBO -->
+                    <div id="section-1" class="form-section active space-y-4">
+                        <h3 class="font-bold text-teal-700 border-b pb-1">1. ¿Cómo se recibe al paciente?</h3>
+                        
+                        <div>
+                            <label class="text-sm font-medium">Tipo de Unidad</label>
+                            <select id="unidad" onchange="toggleOther('unidad')" class="w-full border rounded p-2 text-sm">
+                                <option value="cama">Cama</option>
+                                <option value="camilla">Camilla</option>
+                                <option value="silla">Silla</option>
+                                <option value="sillón">Sillón</option>
+                                <option value="otros">Otros</option>
+                            </select>
+                            <textarea id="unidad_otro" placeholder="Especifique unidad..." class="hidden w-full mt-2 border rounded p-2 text-sm"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="text-sm font-medium">Posición</label>
+                            <select id="posicion" class="w-full border rounded p-2 text-sm">
+                                <option value="fowler">Fowler</option>
+                                <option value="semifowler">Semifowler</option>
+                                <option value="supina">Supina</option>
+                                <option value="ventral">Ventral (Prona)</option>
+                                <option value="lateral derecho">Lateral Derecho</option>
+                                <option value="lateral izquierdo">Lateral Izquierdo</option>
+                                <option value="Trendelemburg">Trendelemburg</option>
+                                <option value="Trendelemburg invertida">Trendelemburg Invertida</option>
+                                <option value="Ginecológica">Ginecológica/Litotomía</option>
+                                <option value="Sims">Sims</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-sm font-medium">Reposo</label>
+                                <textarea id="reposo" placeholder="Ej: Absoluto..." class="w-full border rounded p-2 text-sm h-20"></textarea>
+                            </div>
+                            <div>
+                                <label class="text-sm font-medium">Diagnóstico</label>
+                                <textarea id="diagnostico" placeholder="Dx Médico..." class="w-full border rounded p-2 text-sm h-20"></textarea>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-sm font-medium">Estado</label>
+                            <select id="estado" onchange="toggleOther('estado')" class="w-full border rounded p-2 text-sm">
+                                <option value="consciente">Consciente</option>
+                                <option value="inconsciente">Inconsciente</option>
+                                <option value="desorientado">Desorientado</option>
+                                <option value="intranquilo">Intranquilo</option>
+                                <option value="ventilación manual">Ventilación Manual</option>
+                                <option value="mecánica">Mecánica</option>
+                                <option value="en paro">En Paro</option>
+                                <option value="otros">Otros</option>
+                            </select>
+                            <textarea id="estado_otro" placeholder="Especifique estado..." class="hidden w-full mt-2 border rounded p-2 text-sm"></textarea>
+                        </div>
+
+                        <div class="bg-slate-50 p-3 rounded space-y-2">
+                            <label class="text-xs font-bold text-teal-700">SIGNOS VITALES</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <input id="pa" placeholder="P/A" class="border p-1 text-xs">
+                                <input id="fc" placeholder="FC" class="border p-1 text-xs">
+                                <input id="fr" placeholder="FR" class="border p-1 text-xs">
+                                <input id="temp" placeholder="Temp °C" class="border p-1 text-xs">
+                                <input id="spo2" placeholder="SPO2%" class="border p-1 text-xs">
+                            </div>
+                            <textarea id="sv_obs" placeholder="Obs: Taquipnea, Bradicardia, etc." class="w-full border p-1 text-xs mt-1"></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-2">
+                            <label class="text-sm font-medium">Dieta</label>
+                            <textarea id="dieta" placeholder="Líquida, Blanda, NPO..." class="w-full border rounded p-2 text-sm h-12"></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-xs font-bold">Proc. Pendientes</label>
+                                <textarea id="pendientes" placeholder="RX, USG, Tac..." class="w-full border rounded p-2 text-xs"></textarea>
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold">Proc. Existentes</label>
+                                <textarea id="existentes" placeholder="Sondas, Ostomías..." class="w-full border rounded p-2 text-xs"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-xs font-bold">Vías I.V.</label>
+                                <select id="vias" class="w-full border rounded p-1 text-xs">
+                                    <option value="periférica">Periférica</option>
+                                    <option value="venodisección">Venodisección</option>
+                                    <option value="central subclavia">Central Subclavia</option>
+                                    <option value="femoral">Femoral</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold">Soluciones</label>
+                                <input id="soluciones" placeholder="Hartman, Salino..." class="w-full border rounded p-1 text-xs">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-sm font-medium">Condición</label>
+                            <select id="condicion" class="w-full border rounded p-2 text-sm">
+                                <option value="estable">Estable</option>
+                                <option value="inestable">Inestable</option>
+                                <option value="delicado">Delicado</option>
+                                <option value="grave">Grave</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- PASO 2: OBSERVACIÓN -->
+                    <div id="section-2" class="form-section space-y-4">
+                        <h3 class="font-bold text-teal-700 border-b pb-1">2. ¿Cómo se observa al paciente?</h3>
+                        <div>
+                            <label class="text-sm">Estado de ánimo</label>
+                            <input id="obs_animo" placeholder="Comunicativo, Ansioso..." class="w-full border p-2 text-sm rounded">
+                        </div>
+                        <div>
+                            <label class="text-sm">Tolerancia Alimenticia</label>
+                            <select id="obs_dieta" class="w-full border p-2 text-sm rounded">
+                                <option value="totalmente">Totalmente</option>
+                                <option value="parcialmente">Parcialmente</option>
+                                <option value="no tolera">No tolera</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-sm">Excretas</label>
+                            <input id="obs_excretas" placeholder="Orina, defeca, estreñimiento..." class="w-full border p-2 text-sm rounded">
+                        </div>
+                        <div>
+                            <label class="text-sm">Piel y Mucosas</label>
+                            <textarea id="obs_piel" placeholder="Equimosis, diaforesis, integridad de sentidos..." class="w-full border p-2 text-sm rounded h-20"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- PASO 3: REFIERE -->
+                    <div id="section-3" class="form-section space-y-4">
+                        <h3 class="font-bold text-teal-700 border-b pb-1">3. ¿Qué refiere el paciente?</h3>
+                        <div>
+                            <label class="text-sm">Subjetivo (Ánimo)</label>
+                            <input id="ref_animo" placeholder="Siente mejoría, triste..." class="w-full border p-2 text-sm rounded">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-sm">Dolor (Lugar)</label>
+                                <input id="ref_dolor_sitio" class="w-full border p-2 text-sm rounded">
+                            </div>
+                            <div>
+                                <label class="text-sm">Intensidad</label>
+                                <select id="ref_dolor_int" class="w-full border p-2 text-sm rounded">
+                                    <option value="ausente">Ausente</option>
+                                    <option value="leve">Leve</option>
+                                    <option value="moderado">Moderado</option>
+                                    <option value="intenso">Intenso</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="text-sm">Alteraciones / Síntomas</label>
+                            <textarea id="ref_alter" placeholder="Náuseas, prurito, disuria..." class="w-full border p-2 text-sm rounded h-20"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- PASO 4: SE REALIZA -->
+                    <div id="section-4" class="form-section space-y-4">
+                        <h3 class="font-bold text-teal-700 border-b pb-1">4. ¿Qué se le realiza?</h3>
+                        <div class="grid grid-cols-1 gap-2 text-xs">
+                            <label class="flex items-center gap-2"><input type="checkbox" class="act-check" value="se realiza limpieza y arreglo de unidad"> Limpieza/Arreglo Unidad</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" class="act-check" value="se controlan signos vitales"> Control SV</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" class="act-check" value="se brinda baño"> Baño</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" class="act-check" value="se cumplen órdenes médicas"> Órdenes Médicas</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" class="act-check" value="se realizan cuidados de higiene"> Cuidados Higiénicos</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" class="act-check" value="se realiza curación"> Curaciones</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" class="act-check" value="se realiza extracción de laboratorios"> Laboratorios</label>
+                            <label class="flex items-center gap-2"><input type="checkbox" class="act-check" value="se realiza lateralización"> Lateralización</label>
+                        </div>
+                        <textarea id="act_desc" placeholder="Detalle intervenciones (medicamentos, hallazgos en curación, etc.)..." class="w-full border p-2 text-sm rounded h-32"></textarea>
+                    </div>
+
+                    <!-- PASO 5: CÓMO QUEDA -->
+                    <div id="section-5" class="form-section space-y-4">
+                        <h3 class="font-bold text-teal-700 border-b pb-1">5. ¿Cómo queda el paciente?</h3>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="text-sm font-bold">Fecha de Cierre</label>
+                                <input type="date" id="fecha_fin" onchange="compileNote()" class="w-full border rounded p-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="text-sm font-bold">Hora de Cierre</label>
+                                <input type="time" id="hora_fin" onchange="compileNote()" class="w-full border rounded p-2 text-sm">
+                            </div>
+                        </div>
+                        <textarea id="quedo_desc" placeholder="Breve resumen de cómo entrega al paciente..." class="w-full border p-2 text-sm rounded h-20"></textarea>
+                        
+                        <div class="border-t pt-4">
+                            <label class="text-sm font-bold">Datos del Profesional</label>
+                            <input id="enfermero_nombre" placeholder="Nombre y Apellidos" class="w-full border p-2 text-sm rounded mb-2">
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="p-4 bg-slate-50 border-t flex justify-between">
+                    <button onclick="prevStep()" class="px-4 py-2 text-sm font-bold text-teal-700 hover:bg-teal-100 rounded">Anterior</button>
+                    <button onclick="compileNote()" class="px-6 py-2 bg-teal-600 text-white rounded-lg font-bold hover:bg-teal-700 transition">Generar / Actualizar</button>
+                    <button onclick="nextStep()" class="px-4 py-2 text-sm font-bold text-teal-700 hover:bg-teal-100 rounded">Siguiente</button>
+                </div>
+            </div>
+            
+            <!-- BOTÓN DE DESCARGA PDF AUTOMÁTICA -->
+            <button onclick="descargarNotaPDF()" class="w-full mt-4 bg-slate-800 text-white p-4 rounded-xl font-bold shadow-lg hover:bg-black transition flex items-center justify-center gap-3">
+                <i class="fa-solid fa-cloud-arrow-down text-xl"></i>
+                DESCARGAR NOTA (PDF)
+            </button>
+        </div>
+
+        <!-- COLUMNA DERECHA: RESULTADO (ÁREA DE GENERACIÓN) -->
+        <div class="lg:col-span-7">
+            <div id="area-impresion" class="note-page p-12 flex flex-col">
+                <header class="text-center mb-8 border-b-2 border-slate-800 pb-4">
+                    <h2 class="text-2xl font-black uppercase tracking-widest">Hoja de Notas de Enfermería</h2>
+                    <div class="flex flex-col gap-1 mt-4 text-xs font-bold uppercase text-left">
+                        <span>Paciente: <span id="out-paciente-name" class="underline">___________________________________</span></span>
+                        <div class="flex justify-between">
+                            <span>Historia Clínica: <span id="out-hc-num" class="underline">__________________</span></span>
+                            <span>Servicio: <span id="out-servicio-name" class="underline">__________________</span></span>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="flex-grow flex border-t border-l border-r border-slate-800">
+                    <!-- Columna de Tiempo -->
+                    <div class="w-24 border-r border-slate-800 p-2 flex flex-col justify-between text-[10px] font-bold text-center uppercase bg-slate-50">
+                        <div id="time-start" class="border-b pb-2">FECHA / HORA<br>INICIO</div>
+                        <div class="flex-grow"></div>
+                        <div id="time-end" class="border-t pt-2">FECHA / HORA<br>CIERRE</div>
+                    </div>
+
+                    <!-- Columna de Redacción -->
+                    <div class="flex-grow p-4 min-h-[600px] relative">
+                        <div id="note-content" class="text-sm leading-relaxed text-justify break-words ink-blue whitespace-pre-wrap">
+                            Inicie completando el formulario de la izquierda...
+                        </div>
+                        
+                        <!-- Espacio para firma -->
+                        <div class="mt-20 border-t border-slate-400 w-64 ml-auto text-center text-xs">
+                            <p id="out-firma-nombre" class="font-bold"></p>
+                            <p>Firma y Sello Profesional</p>
+                        </div>
+                    </div>
+                </div>
+
+                <footer class="mt-4 text-[9px] text-slate-400 flex justify-between">
+                    <span>Simulador Registro de la Nota de enfermería Elaborado por David Tzul v1.3</span>
+                    <span id="out-current-date"></span>
+                </footer>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let currentStep = 1;
+
+        function showStep(n) {
+            document.querySelectorAll('.form-section').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.step-indicator').forEach(i => i.classList.remove('active'));
+            document.getElementById(`section-${n}`).classList.add('active');
+            document.getElementById(`step-${n}`).classList.add('active');
+            currentStep = n;
+        }
+
+        function nextStep() { if(currentStep < 5) showStep(currentStep + 1); }
+        function prevStep() { if(currentStep > 1) showStep(currentStep - 1); }
+
+        function toggleOther(id) {
+            const val = document.getElementById(id).value;
+            const other = document.getElementById(`${id}_otro`);
+            if(val === 'otros') other.classList.remove('hidden');
+            else other.classList.add('hidden');
+        }
+
+        function updateColors() {
+            const timeInput = document.getElementById('fecha_inicio').value;
+            if(!timeInput) return;
+
+            const date = new Date(timeInput);
+            const hour = date.getHours();
+            const content = document.getElementById('note-content');
+            
+            content.classList.remove('ink-blue', 'ink-green', 'ink-red');
+
+            if (hour >= 7 && hour < 13) {
+                content.classList.add('ink-blue'); // Mañana
+            } else if (hour >= 13 && hour < 19) {
+                content.classList.add('ink-green'); // Tarde
+            } else {
+                content.classList.add('ink-red'); // Noche
+            }
+        }
+
+        function compileNote() {
+            const pacienteNombre = document.getElementById('nombre_paciente').value;
+            const hcNum = document.getElementById('historia_clinica').value;
+            const servicioName = document.getElementById('servicio').value;
+            document.getElementById('out-paciente-name').innerText = pacienteNombre || "___________________________________";
+            document.getElementById('out-hc-num').innerText = hcNum || "__________________";
+            document.getElementById('out-servicio-name').innerText = servicioName || "__________________";
+
+            const fechaInVal = document.getElementById('fecha_inicio').value;
+            if(fechaInVal) {
+                const dIn = new Date(fechaInVal);
+                document.getElementById('time-start').innerHTML = `FECHA / HORA INICIO<br>${dIn.toLocaleDateString()}<br>${dIn.getHours()}:${dIn.getMinutes().toString().padStart(2,'0')} HRS`;
+            }
+
+            const gen = document.getElementById('genero').value === 'femenino' ? 'femenino' : 'masculino';
+            const articulo = gen === 'femenino' ? 'paciente de sexo femenino' : 'paciente de sexo masculino';
+
+            let unidad = document.getElementById('unidad').value;
+            if(unidad === 'otros') unidad = document.getElementById('unidad_otro').value;
+            const posicion = document.getElementById('posicion').value;
+            const reposo = document.getElementById('reposo').value;
+            const dx = document.getElementById('diagnostico').value;
+            let estado = document.getElementById('estado').value;
+            if(estado === 'otros') estado = document.getElementById('estado_otro').value;
+
+            const sv = `P/A: ${document.getElementById('pa').value} mmHg, FC: ${document.getElementById('fc').value}, FR: ${document.getElementById('fr').value}, T: ${document.getElementById('temp').value} °C, SPO2: ${document.getElementById('spo2').value}%`;
+            const sv_obs = document.getElementById('sv_obs').value;
+            const dieta = document.getElementById('dieta').value;
+            const pend = document.getElementById('pendientes').value;
+            const exist = document.getElementById('existentes').value;
+            const vias = document.getElementById('vias').value;
+            const sols = document.getElementById('soluciones').value;
+            const condicion = document.getElementById('condicion').value;
+
+            let paso1Text = `Recibo ${articulo}, en ${unidad} en posición ${posicion}, con reposo ${reposo || 'no especificado'}, con diagnóstico médico de ${dx || 'pendiente'}, paciente ${estado}. Presenta signos vitales: ${sv}. ${sv_obs ? 'Observaciones SV: ' + sv_obs + '. ' : ''}Con dieta ${dieta || 'no establecida'}. `;
+            if(pend) paso1Text += `Pendiente de: ${pend}. `;
+            if(exist) paso1Text += `Presenta procedimientos: ${exist}. `;
+            paso1Text += `Canalizada en vía ${vias}, administrando solución ${sols || 'no especificada'}. Condición del paciente: ${condicion}. `;
+
+            const obsAnimo = document.getElementById('obs_animo').value;
+            const obsDieta = document.getElementById('obs_dieta').value;
+            const obsExcreta = document.getElementById('obs_excretas').value;
+            const obsPiel = document.getElementById('obs_piel').value;
+            let paso2Text = `Se observa paciente en estado de ánimo ${obsAnimo || 'estable'}, con tolerancia alimenticia ${obsDieta}. En cuanto a excretas: ${obsExcreta || 'sin cambios'}. Respecto al estado de la piel y mucosas: ${obsPiel || 'sin alteraciones aparentes'}. `;
+
+            const refAnimo = document.getElementById('ref_animo').value;
+            const refDolor = document.getElementById('ref_dolor_sitio').value;
+            const refInt = document.getElementById('ref_dolor_int').value;
+            const refAlter = document.getElementById('ref_alter').value;
+            let paso3Text = `Paciente refiere sentirse ${refAnimo || 'bien'}. Manifiesta dolor en ${refDolor || 'ningún sitio'} de intensidad ${refInt}. ${refAlter ? 'Presenta alteraciones como: ' + refAlter + '.' : ''} `;
+
+            let acts = [];
+            document.querySelectorAll('.act-check:checked').forEach(c => acts.push(c.value));
+            const actDesc = document.getElementById('act_desc').value;
+            let paso4Text = `Durante el turno se realizan las siguientes acciones: ${acts.join(', ')}. ${actDesc} `;
+
+            const fechaFin = document.getElementById('fecha_fin').value;
+            const horaFin = document.getElementById('hora_fin').value;
+            const quedo = document.getElementById('quedo_desc').value;
+            if(fechaFin && horaFin) {
+                const df = new Date(fechaFin);
+                document.getElementById('time-end').innerHTML = `FECHA / HORA CIERRE<br>${df.toLocaleDateString()}<br>${horaFin} HRS`;
+            }
+            let paso5Text = `Al finalizar el turno, paciente queda en las siguientes condiciones: ${quedo || 'sin novedades'}. Queda en espera de evolución clínica.`;
+
+            const notaFinal = paso1Text + paso2Text + paso3Text + paso4Text + paso5Text;
+            document.getElementById('note-content').innerText = notaFinal;
+            document.getElementById('out-firma-nombre').innerText = document.getElementById('enfermero_nombre').value.toUpperCase();
+            document.getElementById('out-current-date').innerText = "Generado el: " + new Date().toLocaleString();
+            updateColors();
+        }
+
+        // FUNCIÓN MEJORADA PARA DESCARGA AUTOMÁTICA CON NOMBRE ESPECÍFICO
+        function descargarNotaPDF() {
+            compileNote(); // Asegurar datos actualizados
+
+            const nombre = document.getElementById('nombre_paciente').value.trim() || "Paciente";
+            const hc = document.getElementById('historia_clinica').value.trim() || "SN";
+            const filename = `Nota_${nombre}_HC_${hc}.pdf`.replace(/\s+/g, '_');
+
+            const element = document.getElementById('area-impresion');
+            
+            // Configuración de html2pdf
+            const opt = {
+                margin:       10,
+                filename:     filename,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, logging: false },
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Ejecutar descarga directa
+            html2pdf().set(opt).from(element).save();
+        }
+
+        window.onload = () => {
+            const now = new Date();
+            const offset = now.getTimezoneOffset() * 60000;
+            const localISOTime = (new Date(now - offset)).toISOString().slice(0, 16);
+            document.getElementById('fecha_inicio').value = localISOTime;
+            document.getElementById('fecha_fin').value = now.toISOString().split('T')[0];
+            updateColors();
+        };
+    </script>
+</body>
+</html>

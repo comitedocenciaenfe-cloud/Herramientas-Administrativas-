@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR David Tzul - con CDE circular</title>
+    
+    <meta name="theme-color" content="#e0f2fe">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/241/241528.png">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+
+    <style>
+        :root {
+            --bg-page: #bae6fd;
+            --bg-card: #e0f2fe;
+            --primary: #0284c7;
+            --success: #059669;
+            --neutral: #64748b;
+            --text: #0c4a6e;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+
+        body {
+            background-color: var(--bg-page);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--bg-card);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+            border: 2px solid #7dd3fc;
+        }
+
+        h1 { color: var(--text); margin-bottom: 5px; font-size: 1.4rem; }
+        .subtitle { color: #334155; font-size: 0.85rem; margin-bottom: 20px; }
+
+        textarea {
+            width: 100%;
+            height: 120px;
+            padding: 12px;
+            border: 2px solid #bae6fd;
+            border-radius: 12px;
+            resize: none;
+            font-size: 15px;
+            margin-bottom: 20px;
+            background: white;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: 0.3s;
+        }
+
+        #btn-gen { background: var(--primary); grid-column: span 2; }
+        #btn-down { background: var(--success); display: none; }
+        #btn-clear { background: var(--neutral); }
+
+        button:hover { opacity: 0.9; transform: scale(0.98); }
+
+        #qr-wrapper {
+            margin-top: 20px;
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            display: none;
+            border: 1px solid #bae6fd;
+        }
+
+        canvas { max-width: 100%; height: auto !important; }
+
+        @media (max-width: 480px) {
+            .container { padding: 1.5rem; }
+            h1 { font-size: 1.2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Creador de Código QR</h1>
+    <p class="subtitle">Validación de Diplomas y Documentos</p>
+
+    <textarea id="data" placeholder="Saludos de David Tzul: Escribe el nombre, fecha o pega el enlace aquí..."></textarea>
+
+    <div class="buttons">
+        <button id="btn-gen" onclick="generate()">Generar Código QR</button>
+        <button id="btn-down" onclick="download()">Descargar HD</button>
+        <button id="btn-clear" onclick="clearAll()">Limpiar</button>
+    </div>
+
+    <div id="qr-wrapper">
+        <canvas id="canvas"></canvas>
+    </div>
+</div>
+
+<script>
+    function generate() {
+        const val = document.getElementById('data').value.trim();
+        if(!val) return alert("Escribe algo primero");
+
+        // Crear el QR
+        const qr = new QRious({
+            element: document.getElementById('canvas'),
+            value: val,
+            size: 1000,
+            level: 'H' // Alto nivel de corrección para permitir el logo
+        });
+
+        // Agregar las iniciales CDE en el centro con círculo
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Configuración del texto
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        
+        // CÍRCULO MÁS GRANDE Y TEXTO MÁS PEQUEÑO
+        const circleRadius = canvas.width * 0.16; // 16% del tamaño del QR (más grande)
+        const fontSize = canvas.width * 0.08; // 8% del tamaño del QR (más pequeño)
+        
+        // Dibujar círculo blanco con sombra
+        ctx.fillStyle = 'white';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
+        ctx.shadowBlur = 20;
+        ctx.shadowOffsetX = 3;
+        ctx.shadowOffsetY = 3;
+        
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, circleRadius, 0, Math.PI * 2);
+        ctx.fill();
+        
+        // Borde del círculo (opcional, más delgado)
+        ctx.shadowColor = 'transparent';
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        
+        // Quitar sombra para el texto
+        ctx.shadowColor = 'transparent';
+        
+        // Dibujar texto CDE más pequeño
+        ctx.font = `bold ${fontSize}px 'Segoe UI', 'Arial', sans-serif`;
+        ctx.fillStyle = '#0284c7';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CDE', centerX, centerY);
+
+        document.getElementById('qr-wrapper').style.display = 'block';
+        document.getElementById('btn-down').style.display = 'inline-block';
+    }
+
+    function download() {
+        const link = document.createElement('a');
+        link.download = 'QR_CDE_Circular.png';
+        link.href = document.getElementById('canvas').toDataURL('image/png');
+        link.click();
+    }
+
+    function clearAll() {
+        document.getElementById('data').value = "";
+        document.getElementById('qr-wrapper').style.display = 'none';
+        document.getElementById('btn-down').style.display = 'none';
+    }
+
+    // Service Worker para que sea instalable
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('data:text/javascript;base64,c2VsZi5hZGRFdmVudExpc3RlbmVyKCdmZXRjaCcsIGV2ID0+IHsgfSk7').catch(err => console.log(err));
+        });
+    }
+</script>
+
+</body>
+</html>

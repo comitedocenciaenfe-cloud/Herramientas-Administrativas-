@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Cronómetro Cuenta Regresiva</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #00dbff;
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .container {
+      text-align: center;
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 15px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    }
+    input {
+      padding: 8px;
+      margin: 5px;
+      border-radius: 8px;
+      border: none;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 10px;
+      background: #38bdf8;
+      color: #000;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .reloj {
+      font-size: 1.5rem;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Cronómetro de Cuenta Regresiva</h2>
+
+    <label>Fecha inicial:</label><br>
+    <input type="date" id="fechaInicio"><br>
+
+    <label>Años a sumar:</label><br>
+    <input type="number" id="anios" placeholder="Ej: 20"><br>
+
+    <button onclick="iniciarCuenta()">Iniciar</button>
+
+    <div id="fechaFinal"></div>
+    <div id="transcurrido"></div>
+    <div class="reloj" id="reloj"></div>
+  </div>
+
+  <script>
+    let intervalo;
+
+    function iniciarCuenta() {
+      clearInterval(intervalo);
+
+      const fechaInicio = document.getElementById("fechaInicio").value;
+      const anios = parseInt(document.getElementById("anios").value);
+
+      if (!fechaInicio || isNaN(anios)) {
+        alert("Por favor ingrese datos válidos");
+        return;
+      }
+
+      let inicio = new Date(fechaInicio);
+      let meta = new Date(inicio);
+      meta.setFullYear(meta.getFullYear() + anios);
+
+      document.getElementById("fechaFinal").innerHTML =
+        "Fecha objetivo: " + meta.toLocaleString();
+
+      intervalo = setInterval(() => {
+        let ahora = new Date();
+
+        // Calcular tiempo transcurrido (años, días, horas)
+        let inicioTiempo = new Date(fechaInicio);
+        let diffTranscurrido = ahora - inicioTiempo;
+
+        let totalSegTrans = Math.floor(diffTranscurrido / 1000);
+        let totalMinTrans = Math.floor(totalSegTrans / 60);
+        let totalHorasTrans = Math.floor(totalMinTrans / 60);
+        let totalDiasTrans = Math.floor(totalHorasTrans / 24);
+
+        let aniosTranscurridos = Math.floor(totalDiasTrans / 365);
+        let diasTrans = totalDiasTrans % 365;
+        let horasTrans = totalHorasTrans % 24;
+
+        document.getElementById("transcurrido").innerHTML =
+          `Han transcurrido: ${aniosTranscurridos} años, ${diasTrans} días y ${horasTrans} horas`;
+
+        let diferencia = meta - ahora;
+        
+
+        if (diferencia <= 0) {
+          document.getElementById("reloj").innerHTML = "¡Tiempo cumplido!";
+          clearInterval(intervalo);
+          return;
+        }
+
+        let totalSegundos = Math.floor(diferencia / 1000);
+
+        let segundos = totalSegundos % 60;
+        let totalMinutos = Math.floor(totalSegundos / 60);
+
+        let minutos = totalMinutos % 60;
+        let totalHoras = Math.floor(totalMinutos / 60);
+
+        let horas = totalHoras % 24;
+        let totalDias = Math.floor(totalHoras / 24);
+
+        let aniosRestantes = Math.floor(totalDias / 365);
+        let dias = totalDias % 365;
+
+        document.getElementById("reloj").innerHTML =
+          `Faltan ${aniosRestantes} años, ${dias} días, ${horas} horas, ${minutos} minutos y ${segundos} segundos`;;
+
+      }, 10);
+    }
+  </script>
+</body>
+</html>

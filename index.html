@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Menú Principal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Playfair+Display:wght@700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --mint:     #a8e6cf;
+      --mint-d:   #6ecfa8;
+      --sky:      #a8d8ea;
+      --sky-d:    #6ab8d4;
+      --peach:    #ffcba4;
+      --peach-d:  #ffab76;
+      --lavender: #c3b1e1;
+      --blue:     #aac4e0;
+      --blue-d:   #78a9d4;
+      --teal:     #80cbc4;
+      --cream:    #fdfaf6;
+      --text:     #3a3a5c;
+      --text-s:   #6b7280;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Nunito', sans-serif;
+      background: var(--cream);
+      background-image:
+        radial-gradient(ellipse at 10% 20%, #d4f0e4 0%, transparent 50%),
+        radial-gradient(ellipse at 90% 10%, #c8e8f5 0%, transparent 45%),
+        radial-gradient(ellipse at 80% 85%, #ffe0c8 0%, transparent 45%),
+        radial-gradient(ellipse at 20% 80%, #cce4f7 0%, transparent 40%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 48px 20px 60px;
+    }
+
+    /* ── Decorative blobs ── */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: .35;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .blob-1 { width: 380px; height: 380px; background: var(--mint);    top: -80px;  left: -100px; }
+    .blob-2 { width: 300px; height: 300px; background: var(--sky);     top: 0;      right: -80px; }
+    .blob-3 { width: 340px; height: 340px; background: var(--peach);   bottom: -60px; right: -60px; }
+    .blob-4 { width: 280px; height: 280px; background: var(--blue);    bottom: -40px; left: -60px;  }
+
+    /* ── Header ── */
+    header {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--mint-d), var(--sky-d));
+      color: #fff;
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      padding: 5px 18px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 14px rgba(110,207,168,.35);
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      color: var(--text);
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    h1 span {
+      background: linear-gradient(135deg, var(--mint-d) 0%, var(--sky-d) 50%, var(--blue-d) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .subtitle {
+      color: var(--text-s);
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: .04em;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 auto 40px;
+      width: min(520px, 90%);
+      z-index: 1;
+      position: relative;
+    }
+    .divider-line { flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--sky-d), transparent); }
+    .divider-dot  { width: 8px; height: 8px; border-radius: 50%; background: var(--sky-d); }
+
+    /* ── Grid ── */
+    .grid {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 22px;
+      width: 100%;
+      max-width: 1020px;
+    }
+
+    /* ── Card ── */
+    .card {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      background: rgba(255,255,255,.72);
+      backdrop-filter: blur(14px);
+      border: 1.5px solid rgba(255,255,255,.9);
+      border-radius: 20px;
+      padding: 22px 24px;
+      text-decoration: none;
+      color: var(--text);
+      box-shadow: 0 4px 24px rgba(60,80,120,.08);
+      transition: transform .28s cubic-bezier(.34,1.56,.64,1),
+                  box-shadow .28s ease,
+                  border-color .28s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--card-glow);
+      opacity: 0;
+      transition: opacity .3s ease;
+      border-radius: inherit;
+    }
+
+    .card:hover { transform: translateY(-6px) scale(1.02); box-shadow: 0 16px 40px rgba(60,80,120,.15); border-color: var(--card-accent); }
+    .card:hover::before { opacity: .08; }
+
+    /* Per-card color tokens */
+    .c1 { --card-accent: var(--mint-d);    --card-glow: var(--mint);    --icon-bg: linear-gradient(135deg,#b8f0d8,#6ecfa8); }
+    .c2 { --card-accent: var(--sky-d);     --card-glow: var(--sky);     --icon-bg: linear-gradient(135deg,#b8e8f8,#6ab8d4); }
+    .c3 { --card-accent: var(--peach-d);   --card-glow: var(--peach);   --icon-bg: linear-gradient(135deg,#ffdcc0,#ffab76); }
+    .c4 { --card-accent: var(--teal);      --card-glow: #b2dfdb;        --icon-bg: linear-gradient(135deg,#b2f0ec,#4db6ac); }
+    .c5 { --card-accent: var(--blue-d);    --card-glow: var(--blue);    --icon-bg: linear-gradient(135deg,#c4d8f0,#78a9d4); }
+    .c6 { --card-accent: var(--lavender);  --card-glow: #e8e0f8;        --icon-bg: linear-gradient(135deg,#d8ccf0,#a98cd4); }
+    .c7 { --card-accent: #f7b3a0;          --card-glow: #fde8e0;        --icon-bg: linear-gradient(135deg,#fdd0c0,#f0806c); }
+
+    /* Icon circle */
+    .icon-wrap {
+      flex-shrink: 0;
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: var(--icon-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,.10);
+      transition: transform .28s cubic-bezier(.34,1.56,.64,1);
+    }
+    .card:hover .icon-wrap { transform: rotate(-8deg) scale(1.12); }
+
+    /* Number badge */
+    .num {
+      position: absolute;
+      top: 14px;
+      right: 18px;
+      font-size: .7rem;
+      font-weight: 800;
+      letter-spacing: .1em;
+      color: var(--card-accent);
+      opacity: .7;
+    }
+
+    .card-body { flex: 1; min-width: 0; }
+    .card-title {
+      font-weight: 800;
+      font-size: 1rem;
+      line-height: 1.3;
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .card-desc {
+      font-size: .78rem;
+      color: var(--text-s);
+      font-weight: 600;
+    }
+
+    /* Arrow */
+    .arrow {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--icon-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: .9rem;
+      opacity: 0;
+      transform: translateX(-8px);
+      transition: opacity .25s ease, transform .25s ease;
+    }
+    .card:hover .arrow { opacity: 1; transform: translateX(0); }
+
+    /* ── Footer ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      margin-top: 52px;
+      text-align: center;
+      color: var(--text-s);
+      font-size: .78rem;
+      font-weight: 600;
+      letter-spacing: .06em;
+    }
+
+    footer .dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    footer .dots span {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+
+    /* Stagger animation */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(28px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .card { animation: fadeUp .5s ease both; }
+    .card:nth-child(1) { animation-delay: .05s; }
+    .card:nth-child(2) { animation-delay: .12s; }
+    .card:nth-child(3) { animation-delay: .19s; }
+    .card:nth-child(4) { animation-delay: .26s; }
+    .card:nth-child(5) { animation-delay: .33s; }
+    .card:nth-child(6) { animation-delay: .40s; }
+    .card:nth-child(7) { animation-delay: .47s; }
+
+    header { animation: fadeUp .5s ease both; }
+  </style>
+</head>
+<body>
+
+  <!-- Blobs -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="blob blob-4"></div>
+
+  <!-- Header -->
+  <header>
+    <div class="badge">🏥 Hopital de San Benito</div>
+    <h1>Subdirección de <span> Enfermería </span></h1>
+    <p class="subtitle">Departamento de Docencia en Enfermería </p>
+    
+  </header>
+
+  <div class="divider">
+    <div class="divider-line"></div>
+    <div class="divider-dot"></div>
+    <div class="divider-line"></div>
+  </div>
+
+  <!-- Cards -->
+  <div class="grid">
+
+    <a class="card c1" href="1. Cronometro Cuenta atras.html">
+      <div class="icon-wrap">⏱️</div>
+      <div class="card-body">
+        <div class="card-title">Cronómetro Cuenta Atrás</div>
+        <div class="card-desc">Temporizador de cuenta regresiva</div>
+      </div>
+      <div class="arrow">→</div>
+      <span class="num">01</span>
+    </a>
+
+    <a class="card c2" href="2. DT PDFTool-Local.html">
+      <div class="icon-wrap">📄</div>
+      <div class="card-body">
+        <div class="card-title">DT PDFTool Local</div>
+        <div class="card-desc">Herramienta de gestión de PDF</div>
+      </div>
+      <div class="arrow">→</div>
+      <span class="num">02</span>
+    </a>
+
+    <a class="card c3" href="3. Generador de QR.html">
+      <div class="icon-wrap">🔲</div>
+      <div class="card-body">
+        <div class="card-title">Generador de QR</div>
+        <div class="card-desc">Crea códigos QR personalizados</div>
+      </div>
+      <div class="arrow">→</div>
+      <span class="num">03</span>
+    </a>
+
+    <a class="card c4" href="4. QR para Autorizaciones Prácticas.html">
+      <div class="icon-wrap">✅</div>
+      <div class="card-body">
+        <div class="card-title">QR para Autorizaciones</div>
+        <div class="card-desc">Autorizaciones prácticas con QR</div>
+      </div>
+      <div class="arrow">→</div>
+      <span class="num">04</span>
+    </a>
+
+    <a class="card c5" href="5. Simulador de Nota de enfermería.html">
+      <div class="icon-wrap">🩺</div>
+      <div class="card-body">
+        <div class="card-title">Simulador Nota de Enfermería</div>
+        <div class="card-desc">Redacción de notas clínicas</div>
+      </div>
+      <div class="arrow">→</div>
+      <span class="num">05</span>
+    </a>
+
+    <a class="card c6" href="6. Simulador de Reporte Supervisor.html">
+      <div class="icon-wrap">📋</div>
+      <div class="card-body">
+        <div class="card-title">Simulador Reporte Supervisor</div>
+        <div class="card-desc">Generación de reportes supervisión</div>
+      </div>
+      <div class="arrow">→</div>
+      <span class="num">06</span>
+    </a>
+
+
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="dots">
+      <span style="background:var(--mint-d)"></span>
+      <span style="background:var(--sky-d)"></span>
+      <span style="background:var(--peach-d)"></span>
+      <span style="background:var(--blue-d)"></span>
+    </div>
+    Portal de Herramientas Hospitalarias Creado por David Tzul &nbsp;·&nbsp; 2026
+  </footer>
+
+</body>
+</html>
